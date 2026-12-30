@@ -23,7 +23,7 @@ export interface ChamberLayout {
 export function buildChamberGeometry(scene: Scene): ChamberLayout {
   // --- Lighting ---
   const hemi = new HemisphericLight('hemi', new Vector3(0, 1, 0), scene);
-  hemi.intensity = 0.35;
+  hemi.intensity = 0.6;
   hemi.diffuse = new Color3(0.7, 0.8, 0.95);
   hemi.groundColor = new Color3(0.1, 0.1, 0.13);
 
@@ -36,7 +36,7 @@ export function buildChamberGeometry(scene: Scene): ChamberLayout {
     8,
     scene,
   );
-  keyLight.intensity = 60;
+  keyLight.intensity = 6;
   keyLight.diffuse = new Color3(0.85, 0.92, 1.0);
 
   const shadowGenerator = new ShadowGenerator(1024, keyLight);
@@ -96,7 +96,7 @@ export function buildChamberGeometry(scene: Scene): ChamberLayout {
     strip.position.set(0, 8.9, z);
     strip.material = matEmissiveCyan;
     const pl = new PointLight(`ceilLight_${i}`, new Vector3(0, 8.4, z), scene);
-    pl.intensity = 12;
+    pl.intensity = 0.9;
     pl.diffuse = new Color3(0.75, 0.85, 1.0);
     pl.range = 14;
   }

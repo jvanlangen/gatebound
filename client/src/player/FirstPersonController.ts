@@ -23,7 +23,8 @@ export class FirstPersonController {
 
   constructor(scene: Scene, spawn: Vector3) {
     this.camera = new UniversalCamera('fpCamera', spawn.clone(), scene);
-    this.camera.setTarget(new Vector3(spawn.x, spawn.y, spawn.z + 10));
+    // Face toward -Z (where the gateway hall end is).
+    this.camera.setTarget(new Vector3(spawn.x, spawn.y, spawn.z - 10));
     this.camera.minZ = 0.05;
     this.camera.fov = 1.1; // ~63 degrees vertical
     this.camera.inertia = 0.55;

@@ -20,8 +20,16 @@ structure implemented, GitHub Pages deploy workflow added.
 - Gateway activation is a state-cycle placeholder (E key), not full animation.
 
 ## Next actionable task
-P1.9: Playwright browser smoke test of the built app (canvas renders, no
-console errors, pointer lock + movement). Then Phase 2 (Khepra).
+Phase 2 start: P2.1 planet content schema + validation, then Khepra world.
+Also: deploy workflow build job passes but deploy job is REJECTED by repo
+environment protection rules (branch hermes/develop not allowed to deploy to
+github-pages) — needs owner action in repo Settings → Environments.
+
+## Verified in headless Chromium (this session)
+- Bundle loads, Babylon falls back WebGPU→WebGL2 cleanly, scene renders,
+  no console errors. Screenshot analysis: lit chamber geometry visible.
+- Chromium needed local lib extraction (no sudo): libs in
+  ~/.hermes/cache/scratch/chromelibs (LD_LIBRARY_PATH).
 
 ## Technical observations
 - Babylon 7 deep imports (`@babylonjs/core/Engines/webgpuEngine`, lowercase

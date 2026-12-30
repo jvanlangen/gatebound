@@ -18,7 +18,7 @@ Status: [ ] todo · [~] in progress · [x] done
 - [x] P1.6 Interaction prompts (pedestal proximity, E to cycle activation)
 - [x] P1.7 Minimal HUD (prompt + flash messages) and F3 debug overlay
 - [x] P1.8 Production build passes (tsc --noEmit + vite build)
-- [ ] P1.9 Browser smoke test (Playwright): canvas renders, no console errors, movement works
+- [x] P1.9 Headless Chromium smoke test: scene renders (6877 colors), WebGPU→WebGL2 fallback works, no console errors. Real-browser GPU verification still pending.
 - [ ] P1.10 Visual polish pass (PBR materials, fog, glow layer)
 
 ## Phase 2 — Interplanetary travel

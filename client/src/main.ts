@@ -45,6 +45,11 @@ async function boot() {
     engine.enterPointerLock(canvas);
   });
 
+  // Dev/test flag: ?autostart=1 hides the overlay (headless smoke tests).
+  if (new URLSearchParams(location.search).has('autostart')) {
+    overlay.style.display = 'none';
+  }
+
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement !== canvas && overlay.style.display === 'none') {
       // Esc released the pointer: show the resume overlay.
