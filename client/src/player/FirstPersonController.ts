@@ -42,6 +42,13 @@ export class FirstPersonController {
     window.addEventListener('blur', () => this.keys.clear());
   }
 
+  /** Move the player to a spawn position (world transition). */
+  teleportTo(pos: Vector3) {
+    this.camera.position.copyFrom(pos);
+    this.camera.cameraDirection.setAll(0);
+    this.velocityY = 0;
+  }
+
   update() {
     const dt = 1 / 60; // fixed step for controller stability
 
