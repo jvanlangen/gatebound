@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "khepra",
+  "displayName": "Khepra",
+  "classification": "Desert",
+  "seed": 482938,
+  "worldSize": 2048,
+  "gravity": 9.2,
+  "atmosphere": {
+    "breathable": true,
+    "temperature": 42,
+    "fogDensity": 0.0008,
+    "skyPreset": "desert-golden"
+  },
+  "terrain": {
+    "generator": "desert-dunes",
+    "heightScale": 65,
+    "material": "sandstone"
+  },
+  "weather": { "presets": ["clear", "sandstorm"] },
+  "gateways": [
+    {
+      "id": "khepra-primary",
+      "address": [4, 17, 8, 29, 11, 6, 2],
+      "position": [0, 0, 0],
+      "rotation": [0, 1.57, 0]
+    }
+  ],
+  "spawnTables": ["desert-wildlife", "dominion-patrol"],
+  "locations": ["ancient-temple", "abandoned-village", "underground-vault"],
+  "maxPlayersPerInstance": 32
+}

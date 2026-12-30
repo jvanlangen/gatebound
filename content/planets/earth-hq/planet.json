@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "earth-hq",
+  "displayName": "Earth Expedition Headquarters",
+  "classification": "Secure military installation",
+  "seed": 100001,
+  "worldSize": 512,
+  "gravity": 9.81,
+  "atmosphere": {
+    "breathable": true,
+    "temperature": 21,
+    "fogDensity": 0.0,
+    "skyPreset": "interior"
+  },
+  "terrain": {
+    "generator": "flat-installation",
+    "heightScale": 0,
+    "material": "concrete"
+  },
+  "weather": { "presets": ["clear"] },
+  "gateways": [
+    {
+      "id": "hq-primary",
+      "address": [4, 17, 8, 29, 11, 6, 2],
+      "position": [0, 0, -10],
+      "rotation": [0, 0, 0]
+    }
+  ],
+  "spawnTables": [],
+  "locations": ["gateway-chamber", "operations-room", "armory"],
+  "maxPlayersPerInstance": 32
+}
