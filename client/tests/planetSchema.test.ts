@@ -31,6 +31,8 @@ describe('planet content validation', () => {
     const a = loadPlanet('khepra');
     const b = loadPlanet('earth-hq');
     b.id = 'khepra-clone';
+    // Force the same gateway address as khepra to trigger the duplicate check.
+    b.gateways[0].address = a.gateways[0].address;
     const r = validatePlanetSet([a, b]);
     expect(r.ok).toBe(false);
     expect(r.errors.some((e) => e.includes('duplicate gateway address'))).toBe(true);

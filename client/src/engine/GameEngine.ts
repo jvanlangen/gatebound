@@ -48,12 +48,10 @@ export class Engine {
     return this.babylon.getFps();
   }
 
-  run(world: World) {
-    this.world = world;
-    world.attach(this.scene);
+  run(update: (dt: number) => void) {
     this.babylon.runRenderLoop(() => {
       const dt = this.babylon.getDeltaTime() / 1000;
-      world.update(Math.min(dt, 0.1));
+      update(Math.min(dt, 0.1));
       this.scene.render();
     });
     window.addEventListener('resize', () => this.babylon.resize());

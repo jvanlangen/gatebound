@@ -37,6 +37,7 @@ export class WorldManager {
     const ctx: WorldContext = {
       scene: this.getScene(),
       planet,
+      controller: this.controller!,
       requestTravel: (target) => {
         this.pendingTravel = target;
       },
@@ -65,6 +66,15 @@ export class WorldManager {
 
   get activePlanetId(): string | null {
     return this.current?.planetId ?? null;
+  }
+
+  /** Process a travel request raised during the current frame. Call before update(). */
+  processPendingTravel() {
+    if (this.pendingTravel && this.pendingTravel !== this.activePlanetId) {
+      const target = this.pendingTravel;
+      this.pendingTravel = null;
+      this.activate(target);
+    }
   }
 
   update(dt: number) {

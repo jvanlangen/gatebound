@@ -161,4 +161,19 @@ export class GatewayStructure {
       void pulse;
     }
   }
+
+  /** Dispose all meshes, materials and lights this structure created. */
+  dispose() {
+    for (const m of this.scene.meshes.slice()) {
+      if (m.name.startsWith('gw')) m.dispose();
+    }
+    for (const mat of this.scene.materials.slice()) {
+      if (mat.name.startsWith('gw')) mat.dispose();
+    }
+    for (const l of this.scene.lights.slice()) {
+      if (l.name.startsWith('gw')) l.dispose();
+    }
+    this.conductors = [];
+    this.energyField = null;
+  }
 }

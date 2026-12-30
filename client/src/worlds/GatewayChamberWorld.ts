@@ -1,4 +1,3 @@
-import type { Scene } from '@babylonjs/core/scene';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { World, WorldContext } from './World';
 import { buildChamberGeometry } from './ChamberGeometry';
@@ -13,14 +12,20 @@ export class GatewayChamberWorld implements World {
   readonly planetId = 'earth-hq';
   private gateway: GatewayStructure | null = null;
   private crossing: PortalCrossingDetector | null = null;
-  private tracked: unknown[] = [];
+  private tracked: { remove?: () => void }[] = [];
+  /** Meshes/lights/materials that existed before this world built (kept on dispose). */
+  private preExistingMeshes: unknown[] = [];
+  private preExistingLights: unknown[] = [];
+  private preExistingMaterials: unknown[] = [];
 
   constructor(private ctx: WorldContext) {}
 
   build() {
     const scene = this.ctx.scene;
+    this.preExistingMeshes = scene.meshes.slice();
+    this.preExistingLights = scene.lights.slice();
+    this.preExistingMaterials = scene.materials.slice();
     const geometry = buildChamberGeometry(scene);
-    this.tracked.push(geometry);
 
     // The gateway structure at the hall's north end.
     this.gateway = new GatewayStructure(scene);
@@ -82,11 +87,25 @@ export class GatewayChamberWorld implements World {
   dispose() {
     // Remove listeners first.
     for (const t of this.tracked) {
-      const r = t as { remove?: () => void };
-      r.remove?.();
+      t.remove?.();
     }
     this.tracked = [];
+    this.gateway?.dispose();
     this.gateway = null;
     this.crossing = null;
+    // Dispose everything this world added (meshes, lights, materials).
+    const scene = this.ctx.scene;
+    for (const m of scene.meshes.slice()) {
+      if (!this.preExistingMeshes.includes(m)) (m as { dispose(): void }).dispose();
+    }
+    for (const l of scene.lights.slice()) {
+      if (!this.preExistingLights.includes(l)) (l as { dispose(): void }).dispose();
+    }
+    for (const mat of scene.materials.slice()) {
+      if (!this.preExistingMaterials.includes(mat)) (mat as { dispose(): void }).dispose();
+    }
+    this.preExistingMeshes = [];
+    this.preExistingLights = [];
+    this.preExistingMaterials = [];
   }
 }

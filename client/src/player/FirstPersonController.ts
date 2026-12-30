@@ -20,6 +20,8 @@ export class FirstPersonController {
   readonly sprintSpeed = 8.0;
   readonly jumpSpeed = 5.2;
   gravity = 9.81; // m/s^2 downward
+  /** Ground height at world (x,z). Defaults to the flat y=0 plane. */
+  groundProvider: (x: number, z: number) => number = () => 0;
 
   constructor(scene: Scene, spawn: Vector3) {
     this.camera = new UniversalCamera('fpCamera', spawn.clone(), scene);
@@ -69,8 +71,8 @@ export class FirstPersonController {
     let dy = this.velocityY * dt;
     const pos = this.camera.position;
 
-    // Simple ground plane at y=0 (chamber floor). Refine with mesh picking later.
-    const groundY = 0;
+    // Ground height from the active world's terrain (flat y=0 by default).
+    const groundY = this.groundProvider(pos.x, pos.z);
     if (pos.y - this.camera.ellipsoid.y + dy <= groundY) {
       dy = groundY - (pos.y - this.camera.ellipsoid.y);
       this.velocityY = 0;
