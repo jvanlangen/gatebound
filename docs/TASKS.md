@@ -22,11 +22,12 @@ Status: [ ] todo · [~] in progress · [x] done
 - [ ] P1.10 Visual polish pass (PBR materials, fog, glow layer)
 
 ## Phase 2 — Interplanetary travel
-- [ ] P2.1 Planet content schema + validation (JSON, unique ids/addresses)
-- [ ] P2.2 Khepra planet definition (desert terrain, sky, fog, two moons)
-- [ ] P2.3 World manager: unload/load worlds with disposal
+- [x] P2.1 Planet content schema + validation (JSON, unique ids/addresses; 6 tests)
+- [x] P2.2 Khepra planet definition (desert terrain, sky, fog, two moons)
+- [x] P2.3 World manager: unload/load worlds with disposal
 - [ ] P2.4 Gateway addressing (symbol alphabet, 6+1 address)
 - [ ] P2.5 Activation animation sequence + audio hooks
 - [ ] P2.6 Active portal shader (procedural noise, fresnel, depth)
-- [ ] P2.7 Traversal: crossing detection, transfer to Khepra, return travel
+- [~] P2.7 Traversal: crossing detection, transfer to Khepra, return travel (logic done + traveltest flag verified; in-game walk-through pending)
 - [ ] P2.8 Resource cleanup verification (10 round trips, memory stable)
+- [x] P2.9 First playable GitHub Pages deployment LIVE (run 52809274870)

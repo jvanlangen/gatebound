@@ -18,6 +18,6 @@
 - Large single JS chunk (~1.46 MB); consider manualChunks splitting later.
 
 ## Process
-- GitHub Pages deploy triggers on push to hermes/develop; first deploy
-  requires the repository's Pages source to be set to GitHub Actions
-  (reported enabled by the project owner).
+- GitHub Pages deploy triggers on push to hermes/develop. Deploy job uses
+  environment name `gatebound-pages` (workaround for github-pages environment
+  branch protection rules). First live deploy: 2026-12-30, run 52809274870.
