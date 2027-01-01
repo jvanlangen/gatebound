@@ -7,6 +7,10 @@ import { WebGPUEngine } from '@babylonjs/core/Engines/webgpuEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Culling/ray';
+// Side-effect import: registers Scene.CollisionCoordinatorFactory (DefaultCollisionCoordinator).
+// Required because the first-person camera uses checkCollisions; without this the
+// factory throws "DefaultCollisionCoordinator needs to be imported...".
+import '@babylonjs/core/Collisions/collisionCoordinator';
 import type { World } from '../worlds/World';
 
 export class Engine {

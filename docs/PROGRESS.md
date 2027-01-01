@@ -16,9 +16,12 @@ data-driven planet content (khepra + earth-hq) validated at boot.
 
 ## Build / test status
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 17/17 passing (gateway state machine 6, planet schema 6, noise 5)
-- `npx vite build` — succeeds (~1.48 MB main chunk, 360 kB gzip)
+- `npx vitest run` — 18/18 passing (gateway state machine 6, planet schema 6, noise 5, side-effect imports 1)
+- `npx vite build` — succeeds (~1.49 MB main chunk, 362 kB gzip)
 - GitHub Actions: build ✅ deploy ✅ (run 52809274870)
+- Browser smoke test (headless Chrome 160 + SwiftShader WebGL2, Puppeteer):
+  local fixed build PASS (walk moves camera, 0 collision errors);
+  pre-fix live bundle FAIL reproduced the reported DefaultCollisionCoordinator error.
 
 ## Known limitations
 - No .NET SDK on this host; server phases (6+) blocked until installed.
@@ -43,10 +46,20 @@ change, revisit.
   chamber; `?traveltest=khepra` flag verified Khepra world loads (desert
   scene, 1556 unique colors).
 - Chromium needs local lib extraction (no sudo): libs in
-  ~/.hermes/cache/scratch/chromelibs (LD_LIBRARY_PATH).
+  ~/.cache/gatebound-tools/chromelibs (LD_LIBRARY_PATH). Chrome 160 itself
+  lives in ~/.cache/puppeteer/chrome/. Smoke script:
+  ~/.cache/gatebound-tools/smoke.js (run with puppeteer installed; note:
+  vite preview binds IPv6-only — use http://[::1]:PORT/ URLs).
 
 ## Technical observations
 - Babylon 7 deep imports work with Vite tree-shaking.
+- **Babylon side-effect imports are mandatory for tree-shaken builds**: features
+  register themselves via module side effects (`Scene.CollisionCoordinatorFactory`,
+  picking rays, shadow scene component). Missing one throws at runtime
+  ("X needs to be imported before as it contains a side-effect required by your
+  code"). Fixed 2027-01-01: `Collisions/collisionCoordinator` side-effect import
+  was missing while `camera.checkCollisions = true` blocked ALL player movement.
+  Regression test: `client/tests/sideEffectImports.test.ts`.
 - Camera collision movement routed via `cameraDirection` accumulation.
 - Vite base is `/gatebound/` — required for Pages subpath deployment.
 - Planet JSON imported via Vite JSON modules; validated at boot (fail fast).
