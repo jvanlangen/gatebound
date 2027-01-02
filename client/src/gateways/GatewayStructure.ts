@@ -5,29 +5,62 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { GatewayStateMachine } from './GatewayStateMachine';
+import { ActivationSequence, type ActivationEvent } from './activationSequence';
+import { SYMBOL_GLYPHS, formatAddress } from './symbolAlphabet';
+import { createPortalMaterial, PortalShaderController, type PortalQuality } from './portalShader';
+import type { AudioHooks } from '../audio/audioHooks';
+
+export interface GatewayStructureOptions {
+  audio?: AudioHooks | null;
+  quality?: PortalQuality;
+  /** Number of address symbols shown/lit during activation (0 = no address phase visuals). */
+  addressSymbols?: number[];
+}
 
 /**
  * The monumental alien gateway (GAME_DESIGN §8):
  * ~9 m diameter segmented outer ring, suspended inner arcs,
  * twelve energy conductors, engraved symbols, energy field.
- * Phase 1: static impressive structure with state-driven emissive feedback.
+ *
+ * Activation is driven by ActivationSequence (timed, deterministic):
+ * states advance automatically and emit staged visual/audio events.
+ * The opening uses the custom portal shader while charging/active.
  */
 export class GatewayStructure {
   private sm = new GatewayStateMachine();
+  private seq: ActivationSequence;
   private root!: Vector3;
-  private energyField: ReturnType<typeof MeshBuilder.CreateDisc> | null = null;
+  private fieldDisc: ReturnType<typeof MeshBuilder.CreateDisc> | null = null;
   private energyMat!: StandardMaterial;
+  private portalMat: ReturnType<typeof createPortalMaterial> | null = null;
+  private portalCtrl: PortalShaderController | null = null;
   private conductors: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
+  private glyphs: ReturnType<typeof MeshBuilder.CreateBox>[] = [];
   private light!: PointLight;
   private time = 0;
+  private audio: AudioHooks | null;
 
-  constructor(private scene: Scene) {}
+  private quality: PortalQuality;
+  private options: GatewayStructureOptions;
+
+  constructor(private scene: Scene, options: GatewayStructureOptions = {}) {
+    this.options = options;
+    this.audio = options.audio ?? null;
+    this.quality = options.quality ?? 'medium';
+    this.seq = new ActivationSequence((to) => this.sm.transition(to), {
+      symbolCount: options.addressSymbols?.length ?? 0,
+    });
+    this.seq.onEvent = (e) => this.onActivationEvent(e);
+  }
 
   get state() {
     return this.sm.state;
   }
 
   get center(): Vector3 {
+    // Ground-level gateway position. The traversal detector uses this as the
+    // portal-plane centre: a walking player (eye ~0.9-1.7 m) stays inside the
+    // detector disc (radius 3.8) while the ring centre at y≈4.8 would not.
     return this.root ?? new Vector3();
   }
 
@@ -100,13 +133,15 @@ export class GatewayStructure {
       this.conductors.push(cond);
     }
 
-    // --- Engraved symbol band (emissive glyph blocks on the ring face) ---
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
+    // --- Engraved symbol band: real alphabet glyphs as emissive plates ---
+    const symbolCount = Math.min(SYMBOL_GLYPHS.length, 24);
+    for (let i = 0; i < symbolCount; i++) {
+      const a = (i / symbolCount) * Math.PI * 2;
       const glyph = MeshBuilder.CreateBox(`gwGlyph_${i}`, { width: 0.18, height: 0.3, depth: 0.06 }, scene);
       glyph.position.set(center.x + Math.cos(a) * (R + 0.62), center.y + Math.sin(a) * (R + 0.62), center.z - 0.75);
       glyph.rotation.z = a;
       glyph.material = matSymbol;
+      this.glyphs.push(glyph);
     }
 
     // --- Base plinth ---
@@ -115,12 +150,14 @@ export class GatewayStructure {
     plinth.material = matDark;
     plinth.checkCollisions = true;
 
-    // --- Energy field disc (hidden until active) ---
+    // --- Portal surface: custom shader disc, hidden until charging ---
+    this.portalMat = createPortalMaterial(scene, this.quality);
+    this.portalCtrl = new PortalShaderController(this.portalMat);
     const disc = MeshBuilder.CreateDisc('gwField', { radius: R - 0.7, tessellation: 48 }, scene);
     disc.position = center;
-    disc.material = this.energyMat;
+    disc.material = this.portalMat;
     disc.isVisible = false;
-    this.energyField = disc;
+    this.fieldDisc = disc;
 
     // --- State light ---
     this.light = new PointLight('gwLight', center.add(new Vector3(0, 0, 1.5)), scene);
@@ -129,51 +166,109 @@ export class GatewayStructure {
     this.light.range = 20;
   }
 
-  /** Phase 1 placeholder activation: cycles the state machine through the activation chain. */
-  cycleState() {
-    const order = ['idle', 'addressEntry', 'validating', 'aligning', 'charging', 'connecting', 'active'] as const;
-    const cur = this.sm.state;
-    const idx = order.indexOf(cur as (typeof order)[number]);
-    if (idx === -1) {
-      this.sm.transition('idle');
-    } else if (idx < order.length - 1) {
-      this.sm.transition(order[idx + 1]);
-    }
-    // Visual response to state.
-    const active = this.sm.state === 'active';
-    if (this.energyField) this.energyField.isVisible = active;
-    this.light.intensity = active ? 40 : this.sm.state === 'charging' ? 15 : 0;
-    const col = active ? new Color3(0.2, 0.9, 1.0) : new Color3(0.6, 0.3, 0.9);
-    this.energyMat.emissiveColor = col;
+  /** Begin the timed activation sequence (E-key / pedestal interaction). */
+  startActivation(): boolean {
+    if (this.sm.state !== 'idle' && this.sm.state !== 'offline') return false;
+    if (this.sm.state === 'offline') this.sm.transition('idle');
+    this.seq.start();
+    this.audio?.play('ui_blip');
+    return true;
   }
 
-  update() {
-    this.time += 1 / 60;
-    // Pulse conductors when charging/active.
-    if (this.sm.state === 'charging' || this.sm.state === 'active') {
-      const pulse = 0.5 + 0.5 * Math.sin(this.time * 6);
-      this.energyMat.emissiveColor.scaleInPlace(1); // base set in cycleState
+  /** Abort activation (fault state + audio). */
+  abortActivation(): void {
+    this.seq.abort();
+    this.audio?.play('gateway_fault');
+  }
+
+  /** The address currently being activated, glyph-formatted (for HUD). */
+  get addressText(): string {
+    return formatAddress(this.options.addressSymbols ?? []);
+  }
+
+  private onActivationEvent(e: ActivationEvent): void {
+    switch (e.kind) {
+      case 'state':
+        this.onState(e.state);
+        break;
+      case 'symbol': {
+        // Light glyph plates as address symbols are entered.
+        const lit = e.index + 1;
+        for (let i = 0; i < this.glyphs.length; i++) {
+          const g = this.glyphs[i];
+          const on = i < lit;
+          g.scaling.z = on ? 1.6 : 1.0;
+        }
+        this.audio?.play('ui_blip');
+        break;
+      }
+      case 'energy': {
+        // Charge level drives conductor pulse and light.
+        this.light.intensity = 5 + e.level * 35;
+        break;
+      }
+      case 'field': {
+        if (this.fieldDisc) this.fieldDisc.isVisible = e.progress > 0.05;
+        break;
+      }
+      case 'done':
+        this.audio?.play(e.success ? 'gateway_activate' : 'gateway_fault');
+        if (!e.success) this.onState('fault');
+        break;
+    }
+  }
+
+  private onState(state: string): void {
+    const active = state === 'active';
+    const charging = state === 'charging' || state === 'connecting';
+    if (this.fieldDisc) this.fieldDisc.isVisible = charging || active;
+    this.light.intensity = active ? 40 : charging ? 15 : state === 'fault' ? 2 : 0;
+    this.energyMat.emissiveColor = active
+      ? new Color3(0.2, 0.9, 1.0)
+      : state === 'fault'
+        ? new Color3(0.9, 0.2, 0.2)
+        : new Color3(0.6, 0.3, 0.9);
+    if (active) this.audio?.play('gateway_hum');
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    this.seq.update(dt);
+    this.portalCtrl?.update(dt);
+
+    // Camera position for the portal fresnel term.
+    if (this.portalMat) {
+      const cam = this.scene.activeCamera;
+      if (cam) this.portalMat.setVector3('cameraPosition', cam.position);
+    }
+
+    // Pulse conductors while energized.
+    const s = this.sm.state;
+    if (s === 'charging' || s === 'connecting' || s === 'active') {
       for (let i = 0; i < this.conductors.length; i++) {
         const c = this.conductors[i];
-        const s = 1 + 0.3 * Math.sin(this.time * 6 + i * 0.52);
-        c.scaling.setAll(s);
+        const scale = 1 + 0.3 * Math.sin(this.time * 6 + i * 0.52);
+        c.scaling.setAll(scale);
       }
-      void pulse;
     }
   }
 
   /** Dispose all meshes, materials and lights this structure created. */
   dispose() {
+    this.seq.onEvent = null;
     for (const m of this.scene.meshes.slice()) {
       if (m.name.startsWith('gw')) m.dispose();
     }
     for (const mat of this.scene.materials.slice()) {
-      if (mat.name.startsWith('gw')) mat.dispose();
+      if (mat.name.startsWith('gw') || mat.name === 'gateboundPortal') mat.dispose();
     }
     for (const l of this.scene.lights.slice()) {
       if (l.name.startsWith('gw')) l.dispose();
     }
+    this.portalCtrl = null;
+    this.portalMat = null;
     this.conductors = [];
-    this.energyField = null;
+    this.glyphs = [];
+    this.fieldDisc = null;
   }
 }

@@ -35,6 +35,10 @@ export class KhepraWorld implements World {
     scene.fogDensity = planet.atmosphere.fogDensity;
     scene.fogColor = new Color3(0.85, 0.62, 0.35);
 
+    // Planet gravity + dune-aware ground for the controller.
+    this.ctx.controller.gravity = planet.gravity;
+    this.ctx.controller.groundProvider = (x, z) => this.groundAt(x, z, planet);
+
     // Lighting: bright desert sun.
     const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, -0.3), scene);
     sun.intensity = 1.4;
@@ -56,7 +60,10 @@ export class KhepraWorld implements World {
     this.buildMoons(scene);
 
     // Gateway at the spawn point, connected back to Earth HQ.
-    this.gateway = new GatewayStructure(scene);
+    this.gateway = new GatewayStructure(scene, {
+      audio: this.ctx.audio,
+      addressSymbols: planet.gateways[0]?.address ?? [],
+    });
     const gwPos = new Vector3(
       planet.gateways[0]?.position[0] ?? 0,
       this.groundAt(planet.gateways[0]?.position[0] ?? 0, planet.gateways[0]?.position[2] ?? 0, planet),
@@ -73,10 +80,45 @@ export class KhepraWorld implements World {
       }
     });
 
+    this.wireInteraction();
+
     // Spawn the player a few meters from the gateway, facing it.
     const spawn = new Vector3(gwPos.x, this.groundAt(gwPos.x, gwPos.z + 8, planet) + 1.75, gwPos.z + 8);
     this.ctx.spawnPlayer(spawn);
     this.ctx.controller.camera.setTarget(new Vector3(gwPos.x, spawn.y, gwPos.z));
+  }
+
+  private wireInteraction() {
+    const gateway = this.gateway!;
+    const ctx = this.ctx;
+    let lastPrompt = '';
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyE') {
+        const pos = ctx.controller.camera.position;
+        if (Math.hypot(pos.x - gateway.center.x, pos.z - gateway.center.z) < 8) {
+          if (gateway.startActivation()) {
+            ctx.notify(`Gateway activation started — destination ${gateway.addressText}`);
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    this.tracked.push({ remove: () => window.removeEventListener('keydown', onKey) });
+
+    // Proximity prompt (throttled: only when the text changes).
+    const scene = ctx.scene;
+    const onFrame = () => {
+      const pos = ctx.controller.camera.position;
+      const near = Math.hypot(pos.x - gateway.center.x, pos.z - gateway.center.z) < 8;
+      const prompt = near ? `Gateway ${gateway.state} — press E to activate` : '';
+      if (prompt !== lastPrompt) {
+        lastPrompt = prompt;
+        ctx.hud?.setPrompt(prompt);
+      }
+    };
+    const observer = scene.onBeforeRenderObservable.add(onFrame);
+    this.tracked.push({ remove: () => scene.onBeforeRenderObservable.remove(observer) });
   }
 
   private groundAt(x: number, z: number, planet: PlanetDefinition): number {
@@ -123,8 +165,8 @@ export class KhepraWorld implements World {
     mk('moon-small', new Vector3(250, 260, 600), 25, new Color3(0.7, 0.75, 0.9));
   }
 
-  update(_dt: number) {
-    this.gateway?.update();
+  update(dt: number) {
+    this.gateway?.update(dt);
     if (this.crossing) {
       this.crossing.update(this.ctx.playerPosition());
     }

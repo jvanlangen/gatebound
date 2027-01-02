@@ -19,7 +19,8 @@ export type GatewayState =
 const TRANSITIONS: Record<GatewayState, GatewayState[]> = {
   offline: ['idle'],
   idle: ['addressEntry', 'fault'],
-  addressEntry: ['validating', 'idle'],
+  // An invalid address during entry must be able to fault (GAME_DESIGN §8.2).
+  addressEntry: ['validating', 'idle', 'fault'],
   validating: ['aligning', 'fault', 'idle'],
   aligning: ['charging', 'fault'],
   charging: ['connecting', 'fault'],

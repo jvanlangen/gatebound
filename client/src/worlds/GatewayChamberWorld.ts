@@ -1,8 +1,9 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { World, WorldContext } from './World';
-import { buildChamberGeometry } from './ChamberGeometry';
+import { buildChamberGeometry, type ChamberLayout } from './ChamberGeometry';
 import { GatewayStructure } from '../gateways/GatewayStructure';
 import { PortalCrossingDetector } from '../gateways/PortalCrossingDetector';
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 
 /**
  * Earth Expedition Headquarters: underground gateway chamber (Phase 1 world).
@@ -12,11 +13,13 @@ export class GatewayChamberWorld implements World {
   readonly planetId = 'earth-hq';
   private gateway: GatewayStructure | null = null;
   private crossing: PortalCrossingDetector | null = null;
-  private tracked: { remove?: () => void }[] = [];
+  private tracked: { remove?: () => void; dispose?: () => void }[] = [];
   /** Meshes/lights/materials that existed before this world built (kept on dispose). */
   private preExistingMeshes: unknown[] = [];
   private preExistingLights: unknown[] = [];
   private preExistingMaterials: unknown[] = [];
+  private shadowGenerator: ShadowGenerator | null = null;
+  private layout: ChamberLayout | null = null;
 
   constructor(private ctx: WorldContext) {}
 
@@ -25,11 +28,26 @@ export class GatewayChamberWorld implements World {
     this.preExistingMeshes = scene.meshes.slice();
     this.preExistingLights = scene.lights.slice();
     this.preExistingMaterials = scene.materials.slice();
-    const geometry = buildChamberGeometry(scene);
+
+    // Atmosphere: interior — no fog. Reset explicitly so travel from
+    // Khepra (golden fog) back here does not leak fog into the chamber.
+    scene.clearColor.set(0.01, 0.02, 0.04, 1);
+    scene.fogMode = 0; // FOGMODE_NONE
+    scene.fogDensity = 0;
+
+    // Planet gravity + flat ground for this world.
+    this.ctx.controller.gravity = this.ctx.planet.gravity;
+    this.ctx.controller.groundProvider = () => 0;
+
+    this.layout = buildChamberGeometry(scene);
+    this.shadowGenerator = this.layout.shadowGenerator;
 
     // The gateway structure at the hall's north end.
-    this.gateway = new GatewayStructure(scene);
-    this.gateway.place(geometry.gatewayPosition);
+    this.gateway = new GatewayStructure(scene, {
+      audio: this.ctx.audio,
+      addressSymbols: this.ctx.planet.gateways[0]?.address ?? [],
+    });
+    this.gateway.place(this.layout.gatewayPosition);
     this.gateway.build();
 
     // Traversal: crossing the active portal plane travels to Khepra.
@@ -49,19 +67,20 @@ export class GatewayChamberWorld implements World {
     const scene = this.ctx.scene;
     const controller = this.ctx.controller;
     const gateway = this.gateway!;
-    const hud = this.ctx;
+    const ctx = this.ctx;
+    let lastPrompt = '';
 
-    scene.onBeforeRenderObservable.add(() => {
+    const onFrame = () => {
       const pos = controller.camera.position;
-      const dxz = Math.hypot(pos.x - gateway.center.x, pos.z - gateway.center.z);
       const nearPedestal = Vector3.Distance(pos, gateway.pedestalPosition) < 3.0;
-
-      if (nearPedestal) {
-        hud.notify(`Gateway state: ${gateway.state}`);
-      } else if (dxz < 6.5) {
-        // quiet zone: no prompt spam
+      const prompt = nearPedestal ? `Gateway ${gateway.state} — press E to activate` : '';
+      if (prompt !== lastPrompt) {
+        lastPrompt = prompt;
+        ctx.hud?.setPrompt(prompt);
       }
-    });
+    };
+    const observer = scene.onBeforeRenderObservable.add(onFrame);
+    this.tracked.push({ remove: () => scene.onBeforeRenderObservable.remove(observer) });
 
     window.addEventListener('keydown', this.onKey);
     this.tracked.push({ remove: () => window.removeEventListener('keydown', this.onKey) });
@@ -71,21 +90,22 @@ export class GatewayChamberWorld implements World {
     if (e.code === 'KeyE' && this.gateway) {
       const pos = this.ctx.controller.camera.position;
       if (Math.hypot(pos.x - this.gateway.center.x, pos.z - this.gateway.center.z) < 8) {
-        this.gateway.cycleState();
-        this.ctx.notify(`Gateway state: ${this.gateway.state}`);
+        if (this.gateway.startActivation()) {
+          this.ctx.notify(`Gateway activation started — destination ${this.gateway.addressText}`);
+        }
       }
     }
   };
 
-  update(_dt: number) {
-    this.gateway?.update();
+  update(dt: number) {
+    this.gateway?.update(dt);
     if (this.crossing) {
       this.crossing.update(this.ctx.playerPosition());
     }
   }
 
   dispose() {
-    // Remove listeners first.
+    // Remove listeners/observables first.
     for (const t of this.tracked) {
       t.remove?.();
     }
@@ -93,6 +113,10 @@ export class GatewayChamberWorld implements World {
     this.gateway?.dispose();
     this.gateway = null;
     this.crossing = null;
+    // ShadowGenerator holds render targets; dispose it explicitly (leak fix).
+    this.shadowGenerator?.dispose();
+    this.shadowGenerator = null;
+    this.layout = null;
     // Dispose everything this world added (meshes, lights, materials).
     const scene = this.ctx.scene;
     for (const m of scene.meshes.slice()) {

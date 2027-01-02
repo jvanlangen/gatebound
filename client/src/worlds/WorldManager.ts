@@ -3,6 +3,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { World, WorldContext } from './World';
 import type { FirstPersonController } from '../player/FirstPersonController';
 import type { PlanetDefinition } from '../content/planetSchema';
+import type { AudioHooks } from '../audio/audioHooks';
+import type { Hud } from '../ui/Hud';
 
 /**
  * World manager: builds the active world, disposes the previous one,
@@ -18,6 +20,8 @@ export class WorldManager {
   constructor(
     private getScene: () => Scene,
     private notify: (msg: string) => void,
+    private audio: AudioHooks,
+    private hud: Hud,
   ) {}
 
   attachController(controller: FirstPersonController) {
@@ -38,6 +42,8 @@ export class WorldManager {
       scene: this.getScene(),
       planet,
       controller: this.controller!,
+      audio: this.audio,
+      hud: this.hud,
       requestTravel: (target) => {
         this.pendingTravel = target;
       },
@@ -66,6 +72,11 @@ export class WorldManager {
 
   get activePlanetId(): string | null {
     return this.current?.planetId ?? null;
+  }
+
+  /** Debug/test access to the active world instance (see __gatebound hook). */
+  get activeWorldRef(): World | null {
+    return this.current;
   }
 
   /** Process a travel request raised during the current frame. Call before update(). */

@@ -12,6 +12,8 @@ import { Hud } from './ui/Hud';
 import { DebugOverlay } from './debug/DebugOverlay';
 import { validatePlanetSet } from './content/planetSchema';
 import type { PlanetDefinition } from './content/planetSchema';
+import { AudioHooks, createBrowserAudio } from './audio/audioHooks';
+import { AddressBook } from './gateways/addressBook';
 import earthHq from '../../content/planets/earth-hq/planet.json';
 import khepra from '../../content/planets/khepra/planet.json';
 
@@ -53,7 +55,27 @@ async function boot() {
   const controller = new FirstPersonController(engine.scene, new Vector3(0, 1.75, 10));
   controller.attachInput();
 
-  const worlds = new WorldManager(() => engine.scene, (msg) => hud.flashMessage(msg));
+  // Audio: procedural Web Audio hooks, unlocked on the first user gesture.
+  const audio = new AudioHooks(createBrowserAudio());
+  const unlockAudio = () => void audio.unlock();
+  window.addEventListener('pointerdown', unlockAudio, { once: true });
+  window.addEventListener('keydown', unlockAudio, { once: true });
+
+  // Address book: seed with every known gateway address from content.
+  const addressBook = new AddressBook();
+  for (const p of [hq, kp]) {
+    for (const gw of p.gateways) {
+      addressBook.add({
+        label: `${p.displayName} — ${gw.id}`,
+        planetId: p.id,
+        gatewayId: gw.id,
+        address: gw.address,
+        source: 'seed',
+      });
+    }
+  }
+
+  const worlds = new WorldManager(() => engine.scene, (msg) => hud.flashMessage(msg), audio, hud);
   worlds.attachController(controller);
   worlds.registerPlanet(hq, (ctx) => new GatewayChamberWorld(ctx));
   worlds.registerPlanet(kp, (ctx) => new KhepraWorld(ctx));
@@ -101,7 +123,7 @@ async function boot() {
   });
 
   // Debug/test hook (used by headless smoke tests; harmless in production).
-  (window as unknown as Record<string, unknown>).__gatebound = { worlds, controller, hud, engine };
+  (window as unknown as Record<string, unknown>).__gatebound = { worlds, controller, hud, engine, audio, addressBook };
 }
 
 boot().catch((err) => showError(`Boot failed: ${String(err)}`));

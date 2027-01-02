@@ -12,6 +12,8 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 export interface ChamberLayout {
   spawn: Vector3;
   gatewayPosition: Vector3;
+  /** Shadows for the key light. Caller must dispose() with the world. */
+  shadowGenerator: ShadowGenerator;
 }
 
 /**
@@ -169,7 +171,7 @@ export function buildChamberGeometry(scene: Scene): ChamberLayout {
   const gatewayPosition = new Vector3(0, 0, -10);
   const spawn = new Vector3(0, 1.75, 10);
 
-  return { spawn, gatewayPosition };
+  return { spawn, gatewayPosition, shadowGenerator };
 }
 
 function makeMaterial(scene: Scene, name: string, color: Color3, metallic: number, roughness: number): StandardMaterial {

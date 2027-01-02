@@ -2,6 +2,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { PlanetDefinition } from '../content/planetSchema';
 import type { FirstPersonController } from '../player/FirstPersonController';
+import type { AudioHooks } from '../audio/audioHooks';
+import type { Hud } from '../ui/Hud';
 
 /** A world (planet/level) the player can inhabit. */
 export interface World {
@@ -19,6 +21,8 @@ export interface WorldContext {
   scene: Scene;
   planet: PlanetDefinition;
   controller: FirstPersonController;
+  audio: AudioHooks;
+  hud: Hud;
   requestTravel(targetPlanetId: string): void;
   notify(message: string): void;
   /** Move the player camera to a spawn position. */
