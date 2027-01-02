@@ -11,15 +11,26 @@
   claim WebGPU validation.
 
 ## Gameplay/engine
-- Ground is a flat plane (y=0); no stairs/slopes until terrain exists (Phase 2).
-- Gateway activation via E-key state cycle is a placeholder for the full
-  mechanical animation sequence (Phase 2).
-- No audio yet (Phase 1 polish / Phase 2).
-- Large single JS chunk (~1.49 MB); consider manualChunks splitting later.
+- Khepra ground uses the analytic dune height function for the controller's
+  groundProvider (terrain mesh collision not used); fine for walkable dunes,
+  would need mesh collision for caves/overhangs.
+- Portal shader is functional but simplified vs GAME_DESIGN §8.3 (no true
+  refraction; depth fading approximated). Quality octaves exposed (low/med/high).
+- Audio is procedural Web Audio placeholders only; no licensed assets, no spatial
+  audio, no per-category volume controls yet (GAME_DESIGN §17 is broader).
+- Address book is seeded from planet content but has no player-facing journal or
+  destination-picker UI yet.
+- Large single JS chunk (~1.50 MB); consider manualChunks splitting later.
 - RESOLVED 2027-01-01: "DefaultCollisionCoordinator needs to be imported"
   runtime error blocked all player movement (side-effect import missing;
   fixed in GameEngine.ts + regression test). Watch for the same class of
   error with other Babylon side-effect imports when adding features.
+- RESOLVED 2027-01-02: fog leaked from Khepra back into the Earth-HQ chamber
+  (scene fog never reset); chamber world now resets fogMode/density on build.
+- RESOLVED 2027-01-02: ShadowGenerator created in ChamberGeometry was never
+  disposed; now returned via ChamberLayout and disposed with the world.
+- RESOLVED 2027-01-02: Babylon Observable.remove() needs the Observer returned
+  by add(), not the callback; render-loop observers now removed on world dispose.
 
 ## Process
 - GitHub Pages deploy triggers on push to hermes/develop. Deploy job uses

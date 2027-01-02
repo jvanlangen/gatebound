@@ -20,13 +20,15 @@ client/            Vite + TypeScript game client
   src/
     engine/        Engine wrapper (WebGPU/WebGL detection), bootstrap glue
     player/        First-person controller (WASD, sprint, jump, crouch, gravity)
-    worlds/        World implementations (GatewayChamber = Earth HQ phase 1)
-    gateways/      Gateway state machine (pure logic) + 3D structure
+    worlds/        World implementations + WorldManager (travel/dispose)
+    gateways/      Gateway state machine, structure, addressing, activation,
+                   portal shader, crossing detection (pure logic + 3D)
+    audio/         Procedural Web Audio hooks (temporary SFX)
     ui/            HUD (DOM overlay)
     debug/         Debug overlay (F3)
   tests/           Vitest unit tests
   index.html       Entry page, HUD DOM, start overlay
-content/           (future) data-driven planet definitions
+content/           data-driven planet definitions (planets/<id>/planet.json)
 docs/              Project documentation
 ```
 
@@ -56,16 +58,40 @@ Pure-logic state machine per GAME_DESIGN §8.2 (offline → idle →
 addressEntry → validating → aligning → charging → connecting → active →
 closing → cooldown, with fault/recovery edges). Unit-tested.
 
+### Gateway addressing (`src/gateways/symbolAlphabet.ts`, `addressBook.ts`)
+Original 64-symbol alphabet (Braille-pattern code points U+2800–U+283F) for
+6+1 gateway addresses; format/parse round-trip. AddressBook tracks known
+addresses with duplicate rejection and source upgrades (seed → discovered).
+Both pure logic, unit-tested.
+
+### Activation sequence (`src/gateways/activationSequence.ts`)
+Timed phase script (addressEntry → validating → aligning → charging →
+connecting → active) driving the state machine through an injected transition
+function; emits staged events (symbol/energy/field/done) for visuals and audio.
+Pure logic, deterministic, unit-tested — the caller owns the clock.
+
+### Portal shader (`src/gateways/portalShader.ts`)
+Custom GLSL surface for the gateway opening (Effect.ShadersStore → WebGL2
+native, WebGPU via Babylon's converter): fbm energy flow, fresnel rim,
+expanding ripples, depth fade, cyan/violet/white palette, quality octaves
+(low/medium/high).
+
+### Audio hooks (`src/audio/audioHooks.ts`)
+Procedural Web Audio SFX (oscillator recipes per sound id) as temporary assets;
+handles autoplay restrictions (unlock on user gesture), never throws. Testable
+via an injectable AudioLike interface.
+
 ### Gateway structure (`src/gateways/GatewayStructure.ts`)
 Procedural monumental ring: 12 segmented outer blocks, torus frame, 3
-suspended inner arcs, 12 pulsing energy conductors, 24 emissive glyph blocks,
-plinth, hidden energy-field disc revealed when active.
+suspended inner arcs, 12 pulsing energy conductors, glyph plates, plinth,
+portal-shader disc revealed while charging/active. Activation is sequencer
+driven (startActivation → state events → visuals/audio).
 
 ### Chamber world (`src/worlds/ChamberGeometry.ts`)
 Procedural military installation hall: floor/walls/ceiling shell, columns
 with bases/capitals, ceiling light strips + point lights, wall panels with
 amber warning lights, pipes, crates, blast-door frame, observation window,
-control pedestal. Shadow-casting key spotlight.
+control pedestal. Shadow-casting key spotlight (disposed with the world).
 
 ## Deployment
 

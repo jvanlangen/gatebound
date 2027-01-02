@@ -34,3 +34,20 @@ If the owner later fixes the github-pages environment rules, switch back.
 Planet definitions live in content/planets/<id>/planet.json, imported via
 Vite JSON modules and validated with validatePlanetSet() at boot (fail fast
 with a visible error). Keeps content authorable without code changes.
+
+## D8: Original symbol alphabet via Braille code points
+Gateway addressing uses an original 64-symbol script mapped to U+2800–U+283F
+(Braille patterns): renders in any system font without custom font assets,
+visually alien, and not a real writing system. Symbol index == alphabet
+position, so addresses are compact integer arrays in content JSON.
+
+## D9: Activation is a deterministic phase script, not key-driven state cycling
+The E-key placeholder (instant state jumps) is replaced by ActivationSequence:
+a timed phase table driving the state machine via an injected transition fn.
+Deterministic and unit-testable without timers; visuals/audio subscribe to
+staged events. The renderer owns the clock (dt from the engine loop).
+
+## D10: Portal surface = custom GLSL in Effect.ShadersStore
+Chosen over NodeMaterial for simplicity and tree-shaking; Babylon 7 converts
+the GLSL for WebGPU and renders it natively on WebGL2. Quality scales via an
+`octaves` uniform instead of shader permutations.

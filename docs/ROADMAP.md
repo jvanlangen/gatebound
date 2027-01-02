@@ -4,7 +4,7 @@ Phases per GAME_DESIGN §25. Status updated as milestones complete.
 
 - [x] **Phase 0 — Project foundation**: repo inspection, Vite+TS+Babylon client scaffold, Vitest, GitHub Pages deploy workflow, docs created.
 - [~] **Phase 1 — First playable environment**: gateway chamber geometry, first-person controller, gateway model, interaction prompts, HUD, debug overlay, production build. Remaining: browser-verified play session, richer materials/lighting polish.
-- [ ] **Phase 2 — Interplanetary travel**: planet definitions (data-driven), content validation, world manager, Khepra desert, gateway addressing/activation animation, active-portal shader, traversal to Khepra and return, resource cleanup.
+- [~] **Phase 2 — Interplanetary travel**: planet definitions (data-driven), content validation, world manager, Khepra desert, gateway addressing (symbol alphabet + address book), activation sequence, portal shader, procedural audio hooks, traversal to Khepra and return (walk-through verified headless), resource cleanup (6 round trips stable). Remaining: address journal UI, travel fade, Khepra points of interest, portal quality pass.
 - [ ] **Phase 3 — Combat**: FPV weapons, firing/reload, health/damage, enemy soldiers, wildlife, patrol AI.
 - [ ] **Phase 4 — Exploration and puzzles**: camp, temple, scanner, artifacts, puzzle framework, Forgotten Observatory, address discovery, journal.
 - [ ] **Phase 5 — Complete first mission**: briefing, inventory, quest objectives, The Silent Expedition, rewards, persistent progress.

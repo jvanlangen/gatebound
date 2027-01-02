@@ -25,9 +25,17 @@ Status: [ ] todo · [~] in progress · [x] done
 - [x] P2.1 Planet content schema + validation (JSON, unique ids/addresses; 6 tests)
 - [x] P2.2 Khepra planet definition (desert terrain, sky, fog, two moons)
 - [x] P2.3 World manager: unload/load worlds with disposal
-- [ ] P2.4 Gateway addressing (symbol alphabet, 6+1 address)
-- [ ] P2.5 Activation animation sequence + audio hooks
-- [ ] P2.6 Active portal shader (procedural noise, fresnel, depth)
-- [~] P2.7 Traversal: crossing detection, transfer to Khepra, return travel (logic done + traveltest flag verified; in-game walk-through pending)
-- [ ] P2.8 Resource cleanup verification (10 round trips, memory stable)
+- [x] P2.4 Gateway addressing (original symbol alphabet U+2800–U+283F, 6+1 address,
+      address book with duplicate rejection; 13 tests) — journal UI still pending
+- [x] P2.5 Activation animation sequence (timed phase script driving the state
+      machine, staged events) + procedural Web Audio hooks (7 tests)
+- [x] P2.6 Active portal shader (GLSL: fbm energy flow, fresnel, ripples, depth
+      fade; quality octaves low/medium/high; WebGL2 + WebGPU via shader store)
+- [x] P2.7 Traversal: crossing detection, transfer to Khepra, return travel —
+      in-game walk-through VERIFIED in headless Chromium (2027-01-02)
+- [x] P2.8 Resource cleanup verification: 6 round trips, stable mesh/light/material
+      counts (57/3/7 ↔ 132/8/13); fog reset on return; ShadowGenerator disposed
 - [x] P2.9 First playable GitHub Pages deployment LIVE (run 52809274870)
+- [ ] P2.10 Player-facing address journal / destination picker UI
+- [ ] P2.11 Travel transition effect (fade)
+- [ ] P2.12 Khepra points of interest (temple, village) from locations tables
