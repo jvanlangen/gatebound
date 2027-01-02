@@ -27,7 +27,7 @@ in headless Chromium. See Build/test status below.
   noise 5, side-effect imports 1, symbol alphabet 7, address book 6, activation
   sequence 6, audio hooks 5, portal crossing detector 3)
 - `npx vite build` — succeeds (~1.50 MB main chunk, ~366 kB gzip)
-- GitHub Actions: build ✅ deploy ✅ (run 52809274870)
+- GitHub Actions: build ✅ deploy ✅ (run 53318376062, 2027-01-02 — Phase 2 depth work)
 - Browser smoke test (headless Chrome 159 + SwiftShader WebGL2, Puppeteer):
   boot clean; Khepra gravity 9.2 + dune ground provider confirmed; fog resets on
   return to HQ; 6 world round trips show stable mesh/light/material counts (no

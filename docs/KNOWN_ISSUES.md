@@ -36,8 +36,7 @@
 - GitHub Pages deploy triggers on push to hermes/develop. Deploy job uses
   environment name `gatebound-pages` (workaround for github-pages environment
   branch protection rules). First live deploy: 2026-12-30, run 52809274870.
-- BLOCKED 2027-01-01: cannot push from this host — origin remote uses SSH host
-  alias `github-gatebound` (unresolvable, no ~/.ssh/config) and the local
-  ed25519 key is not authorized on GitHub ("Permission denied (publickey)").
-  No PAT/credential helper present. Commit 8f1bebf (collision side-effect fix)
-  is local-only until credentials are provided.
+- RESOLVED 2027-01-02: push from this host. Origin remote switched to HTTPS
+  (https://github.com/jvanlangen/gatebound.git); authentication uses the
+  OpenChamber GitHub OAuth credential (scopes include `repo`, `workflow`).
+  Phase 2 work (commits 67d98b5, 802897d) pushed; deploy run 53318376062 ✅.
